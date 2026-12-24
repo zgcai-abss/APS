@@ -9,8 +9,8 @@ from .types import AgentQuery, OracleResponse
 class LLMOracle(Protocol):
     """Return one parsed decision per query, in the same order.
 
-    Model selection, prompt wording, transport, credentials, and retries are
-    supplied by the application, not by this method package.
+    The application handles model selection, prompt wording, transport,
+    credentials, and retries.
     """
 
     def batch_decide(self, queries: Sequence[AgentQuery]) -> list[OracleResponse]:
@@ -34,7 +34,7 @@ class CallableOracle:
 
 
 def parse_decision(decision: str | int, options: Sequence[str]) -> int | None:
-    """Accept exact option labels or zero-based integer indices, never guesses."""
+    """Return the zero-based index of a valid label or integer, or None."""
     if isinstance(decision, bool):
         return None
     if isinstance(decision, Integral):

@@ -1,7 +1,7 @@
 # Method Parameters
 
-All `APSConfig` fields must be supplied by the caller. This package does not
-select an operating point or provide paper-experiment presets.
+Set every field in `APSConfig` for your simulation. Use `n_base` as the
+reference population size for the prototype, stratum, tail, and audit schedules.
 
 | Field | Meaning |
 |---|---|
@@ -17,7 +17,7 @@ select an operating point or provide paper-experiment presets.
 | `audit_beta` | Growth exponent of the audit budget |
 | `audit_min` | Minimum requested audit count before population capacity limits |
 | `support_size` | Maximum number of prototype neighbors per propagated agent |
-| `distance_epsilon` | Positive stabilizer in interpolation weights and denominator floor for local support slopes |
+| `distance_epsilon` | Positive stabilizer in interpolation weights and denominator floor for local disagreement slopes |
 | `tau` | Positive residual-score stabilizer in allocation |
 | `mad_floor` | Positive denominator floor for median/MAD tail scores |
 | `lambda_rho` | Weight of squared local disagreement slope times squared support distance |
@@ -34,5 +34,5 @@ select an operating point or provide paper-experiment presets.
 The four growth/decay exponents are in (0, 1). Tail counts and audit counts are
 bounded by population capacity. Actual core allocation is bounded by the remaining
 core population after tails have been selected. Configuration validation checks
-numeric ranges and finiteness; run-time validation checks graph, labels, partition
-coverage and feasible per-stratum budgets before querying.
+numeric ranges and finiteness. Before querying the LLM, the runner validates
+the graph, labels, partition coverage, and per-stratum budgets.

@@ -1,13 +1,16 @@
 # APS Method Framework
 
-A method-only reference implementation of Adaptive Prototype Simulation (APS).
-The package implements the main simulation loop described in Sections 3.1--3.3:
-adaptive prototypes, local response propagation, singleton-tail routing, shadow
-audits, and separate recurrent and reporting states.
+[中文说明](README_zh.md) · [Paper](https://arxiv.org/abs/2605.27419)
 
-It includes no population dataset, application scenario, experiment preset,
-baseline, benchmark runner, paper result, model endpoint, or credential. All
-simulation inputs and the designated LLM pipeline are supplied by the caller.
+This package provides a reference implementation of Adaptive Prototype
+Simulation (APS) based on the authors' research code. It implements the
+simulation loop in Sections 3.1–3.3 of the paper. You supply the population,
+events, decision options, and LLM.
+
+In each round, APS queries the LLM for selected prototypes and singleton-tail
+agents. It uses nearby prototypes to estimate responses for the remaining
+agents. Shadow audits correct the population estimate and guide the next
+round's query allocation.
 
 ## Installation
 
@@ -19,8 +22,8 @@ python -m pip install .
 
 ## Integration
 
-The following shows the interface; every value is supplied by your application.
-`method_parameters` contains the fields of `APSConfig`, which has no run defaults.
+Supply all [`APSConfig` fields](docs/PARAMETERS.md) in `method_parameters`
+and wrap your LLM decision function in `CallableOracle`.
 
 ```python
 from aps_framework import APSConfig, APSRunner, CallableOracle
@@ -48,25 +51,24 @@ call_count = result.total_online_calls
 For batching, implement `LLMOracle.batch_decide(queries)` and return one
 `OracleResponse` per query in the same order. `AgentQuery` carries the profile,
 pre-round own state, pre-round neighbor summary, current event, options, round
-index, and query role. The role is accounting metadata; keep the same behavioral
+index, and query role. The role is accounting metadata. Keep the same behavioral
 prompt and LLM pipeline across prototype, tail, and audit queries.
-Optional `OracleResponse.metadata` is retained by agent and query role in each
-round. An adapter may supply retry or response-repair details there. The framework
-does not invent metadata when the adapter supplies none.
+
+To track retries or response repairs, include them in `OracleResponse.metadata`.
+APS stores this metadata by agent and query role in each round.
 
 ## Inputs
 
 | Input | Contract |
 |---|---|
 | `profiles` | One caller-defined mapping per agent |
-| `features` | Finite N-by-D numeric array; scaling is performed by the caller |
+| `features` | Finite N-by-D numeric array, scaled by the caller |
 | `initial_states` | N exact option labels or zero-based integer option indices |
-| `graph_neighbors` | N adjacency lists of valid agent IDs; empty lists are allowed |
+| `graph_neighbors` | N adjacency lists of valid agent IDs, including empty lists for isolated agents |
 | `events` | Nonempty sequence of caller-defined event strings |
 | `options` | Unique, nonempty decision labels |
 | `oracle` | Caller-supplied designated LLM pipeline and parser |
 
-There is no default graph, initial opinion, event, option set, or provider.
 Integer decisions are **zero-based**. Numeric strings are accepted only when
 they are actual option labels. Convert a provider's one-based answer in your
 adapter before passing it to APS.
@@ -81,62 +83,60 @@ adapter before passing it to APS.
 | `response_surface.py` | Nearest-prototype interpolation and hard-state assignment |
 | `audit.py` | Audit sampling, inclusion probabilities, correction and diagnostics |
 | `graph.py` | Validation and summaries of the supplied fixed graph |
-| `prompting.py` | Query-context records, without prompt templates |
+| `prompting.py` | Query context for the application's prompt formatter |
 | `oracle.py` | Provider-independent oracle interface and callable adapter |
 | `config.py`, `types.py`, `metrics.py` | Method parameters, records and numeric helpers |
 
-See [the method mapping](docs/METHOD.md) and [parameter reference](docs/PARAMETERS.md).
-
 ## Returned State and Accounting
 
-Each `RoundRecord` holds the hard recurrent states, soft vectors, base distribution,
-unprojected and projected corrected distributions, diagnostics, selected IDs,
-allocation counts, shadow labels, and audit inclusion probabilities. These are
-returned in memory, together with supplied query metadata; the package writes no
-logs, caches, or result files.
+Agent profiles, graph connections, core strata, and singleton-tail membership
+stay fixed throughout a run. APS updates the hard states each round and uses
+them to build the next round's neighborhood summaries.
 
-Shadow audits never overwrite the hard recurrent states. All three query roles
-use the pre-round state and neighborhood context. Counters report successful
-agent-decision queries by role. A caller's transport retries, cache hits and API
-costs require separate accounting in that adapter.
+`APSResult.rounds` keeps one `RoundRecord` per round in memory. Each record
+contains per-agent hard states and soft response vectors, the base distribution,
+and the corrected distribution before and after projection. It also records
+diagnostics, selected IDs, allocation counts, shadow labels, audit inclusion
+probabilities, and query metadata. Your application can save these records
+for later analysis.
 
-The configuration must fund at least one prototype in each nonempty core stratum
-and at least one audit in each nonempty correction stratum. An invalid budget
-raises before that round's LLM queries; the framework does not silently exceed it.
-Audits can be zero when every agent is already queried directly.
+All three query roles use the same pre-round state and neighborhood context.
+Shadow audits leave the hard recurrent states unchanged. APS counts successful
+agent decisions by role. Track transport retries, cache hits, and API costs
+separately in your adapter.
+
+Budget for at least one prototype per nonempty core stratum and one audit per
+nonempty correction stratum. If either budget falls short, APS raises a
+`ValueError` before issuing that round's LLM queries. A zero audit budget is
+valid when every agent is queried directly.
 
 ## Tests
 
-From the installed source package:
+After installation, run the tests from the repository root.
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-The tests use small deterministic arrays and stub decision functions. They test
-allocation, selection, propagation, audit correction, context use and input
-validation. They are not application scenarios or reproductions of paper results.
+The offline tests use deterministic arrays and stub decision functions to check
+allocation, selection, propagation, audit correction, context use, and input
+validation.
 
 The verified environment is Python 3.11.14, NumPy 2.2.6 and scikit-learn 1.8.0.
 
-## Scope and Provenance
+## Implementation Notes
 
-This is a newly assembled method reference package, adapted from the authors'
-working APS modules with the corrections listed in [CHANGELOG.md](CHANGELOG.md).
-Version 0.2.0 makes the local disagreement-slope calculation explicit and marks
-sample variance as unavailable when only one agent is audited in a group.
-It is not the archived code snapshot used for the paper's reported runs. It holds
-per-agent states in memory and does not claim the throughput or memory behavior
-of the paper's large-scale pipeline. Profiles and core strata remain fixed within
-a run, as in the main method; dynamic-memory extensions are not included.
-The package's concrete choices for selection, diagnostics and rounding are listed
-in [docs/METHOD.md](docs/METHOD.md); they are not asserted to be the historical
-settings used to generate the paper's tables.
+Version 0.2.0 computes local disagreement from pairs of queried prototypes.
+For groups with fewer than two audits, APS records residual variance as `None`
+and uses the remaining diagnostics to allocate queries.
+
+The [method guide](docs/METHOD.md) describes this release's prototype
+selection, budget rounding, and diagnostics. See the [changelog](CHANGELOG.md)
+for version history.
 
 ## License
 
-MIT; see [LICENSE](LICENSE). NumPy and scikit-learn are external dependencies and
-retain their own licenses. No third-party library source is vendored here.
+APS is distributed under the [MIT License](LICENSE). NumPy and scikit-learn
+retain their own licenses.
 
-For academic attribution, refer to the APS paper when using the method. This
-request is separate from the MIT license conditions.
+If you use APS in academic work, please cite the [APS paper](https://arxiv.org/abs/2605.27419).

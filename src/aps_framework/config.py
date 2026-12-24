@@ -7,12 +7,7 @@ from numbers import Integral
 
 @dataclass(frozen=True)
 class APSConfig:
-    """Configuration schema for Adaptive Prototype Simulation.
-
-    This class defines the parameters required by the method implementation,
-    but intentionally does not encode concrete default values.
-    Callers must provide parameter values from outside this package.
-    """
+    """Parameters for an APS run. Callers supply all fields."""
 
     seed: int
 

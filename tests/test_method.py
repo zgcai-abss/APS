@@ -1,4 +1,4 @@
-"""Small deterministic unit tests, not paper experiments or model evaluations."""
+"""Deterministic unit tests for APS using small populations and stub oracles."""
 
 import itertools
 import unittest
@@ -24,7 +24,7 @@ from aps_framework.stratification import (
 
 
 def configuration(**changes):
-    # Test fixtures exercise code paths; they are not recommended run settings.
+    # Individual tests override these values to exercise specific cases.
     config = APSConfig(
         seed=1, n_base=8, alpha_base=0.5, lambda_decay=0.5, core_strata_base=2,
         eta=0.5, tail_base_fraction=0.125, zeta=0.5, audit_gamma=0.5,
