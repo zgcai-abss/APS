@@ -3,9 +3,9 @@
 [中文说明](README_zh.md) · [Paper](https://arxiv.org/abs/2605.27419)
 
 This package provides a reference implementation of Adaptive Prototype
-Simulation (APS) based on the authors' research code. It implements the
-simulation loop in Sections 3.1–3.3 of the paper. You supply the population,
-events, decision options, and LLM.
+Simulation (APS), covering the core algorithm and multi-round simulation loop
+in Sections 3.1–3.3 of the paper. You supply the population, social graph,
+events, decision options, and LLM for your scenario.
 
 In each round, APS queries the LLM for selected prototypes and singleton-tail
 agents. It uses nearby prototypes to estimate responses for the remaining

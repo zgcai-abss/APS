@@ -14,10 +14,10 @@
 
 ## 0.1.0 - 2026-11-06
 
-- Extract the APS method modules from the existing framework working copy.
-- Remove baselines, scenario files, experiment launchers, experiment I/O, fixed
-  experiment-budget overrides, graph-generation rules and provider configuration.
-- Require caller-supplied initial states, graph, events, options and oracle.
+- Package the core APS modules as a standalone framework.
+- Separate the core method from experiment-specific scenarios, baselines,
+  launchers, I/O, budget overrides, graph generation, and provider settings.
+- Use caller-supplied initial states, graph, events, options, and oracle.
 - Keep query context assembly separate from application-specific prompt wording.
 - Redistribute unused slots when a stratum reaches capacity.
 - Expand prototype candidate pools when needed to avoid duplicate selections.

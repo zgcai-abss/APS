@@ -57,7 +57,7 @@ raises `ValueError` before querying the LLM for that round.
 The unprojected report applies the design-weighted correction to core agents
 outside the prototype set. Prototypes and singleton-tail agents contribute
 their one-hot responses. The projected report clips negative coordinates and
-renormalizes the result. This nonlinear projection can introduce bias.
+renormalizes the result, a nonlinear step that can introduce bias.
 
 Residual variance is the sum of category-wise sample variances (`ddof=1`).
 Estimating it requires at least two audits in a group. With fewer audits,
@@ -71,8 +71,9 @@ denominator. The largest ratio is the agent's local disagreement slope.
 The group diagnostic averages the slopes of agents with at least two supports.
 `slope_count` records how many audits contribute to that average. When the
 count is zero, the group slope is `None` and its contribution to the allocation
-score is zero. The slope measures disagreement on the observed support pairs.
-It provides no global Lipschitz bound or estimate of curvature.
+score is zero. This empirical slope measures local disagreement among the
+queried prototypes. Global Lipschitz bounds and curvature estimates require
+separate analysis.
 
 The other diagnostics are hard-state mismatch with shadow labels, mean weighted
 prototype-support distance, and rare-state recall. Rare states are defined by

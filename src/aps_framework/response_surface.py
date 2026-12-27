@@ -72,8 +72,8 @@ def local_response_slope(
 ) -> float | None:
     """Maximum pairwise L1 response difference per Euclidean feature distance.
 
-    This is an empirical slope on queried support, not a bound on the LLM kernel.
-    A single support point provides no slope estimate.
+    The empirical slope is local to the queried prototypes.
+    Returns None for fewer than two support points.
     """
     if len(support_features) < 2:
         return None
